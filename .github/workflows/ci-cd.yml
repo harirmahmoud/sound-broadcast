@@ -17,11 +17,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
       - name: Run Backend Tests (pytest)
         working-directory: backend
         run: |
           uv sync --frozen
           uv run pytest -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
       - name: Run Frontend Tests & Build (Vitest + Vite)
         working-directory: frontend

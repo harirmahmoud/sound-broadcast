@@ -54,11 +54,13 @@ jobs:
 
       - name: Sync local server repo
         run: |
-          if [ -d /mnt/data/projects/sound-broadcast/.git ]; then
-            git -C /mnt/data/projects/sound-broadcast fetch origin main
-            git -C /mnt/data/projects/sound-broadcast checkout main
-            git -C /mnt/data/projects/sound-broadcast reset --hard origin/main
-          fi
+          for dir in /home/harir/sound-broadcast /mnt/data/projects/sound-broadcast; do
+            if [ -d "$dir/.git" ]; then
+              git -C "$dir" fetch origin main
+              git -C "$dir" checkout main
+              git -C "$dir" reset --hard origin/main
+            fi
+          done
 
       - name: Stop old containers
         run: docker compose down --remove-orphans

@@ -189,9 +189,10 @@ export function RoomView({ roomId, role, onLeave }: RoomViewProps) {
       setDriftMs(Math.round(driftSec * 1000));
 
       const isDirectAudio = state.provider === 'direct_audio';
-      const deadzone = isDirectAudio ? 0.06 : 1.5;
+      const deadzone = isDirectAudio ? 0.05 : 0.35;
       const now = Date.now();
-      const seekCooldownElapsed = now - lastSeekAtRef.current > 10_000;
+      const seekCooldownElapsed = now - lastSeekAtRef.current > 12_000;
+      const seekLeadSec = !isDirectAudio && state.is_playing ? 0.35 : 0;
 
       if (isDirectAudio && adapterRef.current.setPlaybackRate) {
         if (Math.abs(driftSec) <= deadzone) {
@@ -206,7 +207,7 @@ export function RoomView({ roomId, role, onLeave }: RoomViewProps) {
         }
       } else if (Math.abs(driftSec) > deadzone && (forceSeek || seekCooldownElapsed)) {
         lastSeekAtRef.current = now;
-        await adapterRef.current.seekTo(targetSec);
+        await adapterRef.current.seekTo(targetSec + seekLeadSec);
       }
 
       const prevRemotePlaying = lastRemotePlayingRef.current;
@@ -249,10 +250,11 @@ export function RoomView({ roomId, role, onLeave }: RoomViewProps) {
             if (!latest) return;
             const target = computeTargetSec(latest, latestNudgeMsRef.current);
             void adapterRef.current?.getCurrentTime().then((cur) => {
-              const deadzone = latest.provider === 'direct_audio' ? 0.06 : 1.0;
+              const deadzone = latest.provider === 'direct_audio' ? 0.05 : 0.35;
+              const lead = latest.provider !== 'direct_audio' && latest.is_playing ? 0.35 : 0;
               if (Math.abs(cur - target) > deadzone) {
                 lastSeekAtRef.current = Date.now();
-                void adapterRef.current?.seekTo(target);
+                void adapterRef.current?.seekTo(target + lead);
               }
             });
           },
@@ -431,8 +433,8 @@ export function RoomView({ roomId, role, onLeave }: RoomViewProps) {
   const handleHostPlay = async () => {
     const pos =
       (await adapterRef.current?.getCurrentTime()) ?? mediaState?.position_sec ?? 0;
-    await adapterRef.current?.play();
     sendMediaCommand('play', { position_sec: pos });
+    await adapterRef.current?.play();
   };
 
   const handleHostPause = async () => {
@@ -1078,9 +1080,18 @@ export function RoomView({ roomId, role, onLeave }: RoomViewProps) {
             <div className={`space-y-2 pt-2 border-t ${borderCol}`}>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold">Per-Device Sync Nudge</span>
-                <span className="font-mono font-semibold">
-                  {nudgeMs > 0 ? `+${nudgeMs}` : nudgeMs} ms
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void syncListenerToState(true)}
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium cursor-pointer ${subBg} ${borderCol}`}
+                  >
+                    Re-sync Now
+                  </button>
+                  <span className="font-mono font-semibold">
+                    {nudgeMs > 0 ? `+${nudgeMs}` : nudgeMs} ms
+                  </span>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <button

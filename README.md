@@ -2,6 +2,12 @@
 
 Turn every phone and laptop into one synchronized speaker. SoundSync pairs a FastAPI WebSocket signaling + clock-sync backend with a React + Vite + Tailwind CSS frontend supporting multi-platform embedded media and optional WebRTC P2P desktop tab audio.
 
+**Live App:** [https://server2.tail76d115.ts.net/](https://server2.tail76d115.ts.net/)
+
+## Architecture
+
+![SoundSync Architecture](docs/architecture.png)
+
 ## Features
 
 - **Multi-Platform Synced Media:**

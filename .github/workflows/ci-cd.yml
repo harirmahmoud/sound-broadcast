@@ -50,6 +50,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Sync local server repo
+        run: |
+          if [ -d /mnt/data/projects/sound-broadcast/.git ]; then
+            git -C /mnt/data/projects/sound-broadcast fetch origin main
+            git -C /mnt/data/projects/sound-broadcast checkout main
+            git -C /mnt/data/projects/sound-broadcast reset --hard origin/main
+          fi
+
       - name: Stop old containers
         run: docker compose down --remove-orphans
 
@@ -70,3 +78,6 @@ jobs:
           done
           echo "Backend health check failed"
           exit 1
+
+      - name: Expose frontend via Tailscale Serve
+        run: sudo tailscale serve --bg 5173

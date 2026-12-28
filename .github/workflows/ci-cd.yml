@@ -23,6 +23,7 @@ jobs:
       - name: Run Backend Tests (pytest)
         working-directory: backend
         run: |
+          export PATH="$HOME/.local/bin:/usr/bin:$PATH"
           uv sync --frozen
           uv run pytest -v
 
@@ -34,6 +35,7 @@ jobs:
       - name: Run Frontend Tests & Build (Vitest + Vite)
         working-directory: frontend
         run: |
+          export PATH="/usr/bin:/usr/local/bin:$PATH"
           npm ci
           npm test
           npm run build

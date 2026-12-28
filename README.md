@@ -81,6 +81,23 @@ Open the resulting `https://<machine>.ts.net` URL on your laptop and scan the Ro
 
 ---
 
+## CI/CD (GitHub Actions Self-Hosted Runner)
+
+The workflow in `.github/workflows/ci-cd.yml` runs on every push to `main`:
+1. **`test` job:** Runs `uv run pytest -v` in `backend/` and `npm test && npm run build` in `frontend/`.
+2. **`deploy` job:** Stops the old containers (`docker compose down --remove-orphans`), builds and starts the new containers (`docker compose up -d --build`), prunes dangling images, and checks `http://127.0.0.1:8000/health`.
+
+### One-Time Local Server Setup
+1. Ensure `uv`, `node`/`npm`, and `docker` (with Compose plugin) are installed on your local server.
+2. In your GitHub repository, go to **Settings → Actions → Runners → New self-hosted runner** (Linux x64) and run the provided `./config.sh` commands on your local server.
+3. Install and start the runner as a background service so it stays online:
+   ```bash
+   sudo ./svc.sh install
+   sudo ./svc.sh start
+   ```
+
+---
+
 ## Project Structure
 
 ```text

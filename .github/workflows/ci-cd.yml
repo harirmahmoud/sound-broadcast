@@ -1,0 +1,64 @@
+name: CI/CD — Test & Local Server Deploy
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    name: Run Backend & Frontend Tests
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Backend Tests (pytest)
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run pytest -v
+
+      - name: Run Frontend Tests & Build (Vitest + Vite)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  deploy:
+    name: Rebuild & Restart Docker Compose
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: self-hosted
+    env:
+      COMPOSE_PROJECT_NAME: sound-broadcast
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stop old containers
+        run: docker compose down --remove-orphans
+
+      - name: Build and start new containers
+        run: docker compose up -d --build
+
+      - name: Prune dangling Docker images
+        run: docker image prune -f
+
+      - name: Verify backend health
+        run: |
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo "Backend is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend health check failed"
+          exit 1
